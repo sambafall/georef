@@ -1,0 +1,55 @@
+rule_files:
+  - /etc/prometheus/rules.yml
+evaluation_interval: 5s
+tests:
+  - name: Retard durable puis reprise
+    interval: 5s
+    input_series:
+      - series: 'kafka_topic_partitions{job="georef-kafka",topic="test"}'
+        values: '1x30'
+      - series: 'kafka_consumergroup_lag{job="georef-kafka",topic="test",partition="0"}'
+        values: '3x25 0x4'
+    alert_rule_test:
+      - eval_time: 1m55s
+        alertname: GeorefRetardPersistant
+        exp_alerts: []
+      - eval_time: 2m
+        alertname: GeorefRetardPersistant
+        exp_alerts:
+          - exp_labels: {topic: test, severity: warning}
+            exp_annotations:
+              summary: "Retard non nul depuis deux minutes sur test"
+              description: "Vérifier le consommateur PostGIS, puis relancer consume si nécessaire."
+      - eval_time: 2m10s
+        alertname: GeorefRetardPersistant
+        exp_alerts: []
+  - name: Une partition non mesurée ne vaut pas zéro
+    interval: 5s
+    input_series:
+      - series: 'kafka_topic_partitions{job="georef-kafka",topic="test"}'
+        values: '2x30'
+      - series: 'kafka_consumergroup_lag{job="georef-kafka",topic="test",partition="0"}'
+        values: '0x30'
+    promql_expr_test:
+      - expr: georef:lag:total
+        eval_time: 2m
+        exp_samples: []
+    alert_rule_test:
+      - eval_time: 2m
+        alertname: GeorefOffsetsIncomplets
+        exp_alerts:
+          - exp_labels: {topic: test, job: georef-kafka, severity: warning}
+            exp_annotations:
+              summary: "Offsets incomplets pour test"
+  - name: Collecte en panne
+    interval: 5s
+    input_series:
+      - series: 'up{job="georef-kafka"}'
+        values: '0x8'
+    alert_rule_test:
+      - eval_time: 30s
+        alertname: GeorefCollecteIndisponible
+        exp_alerts:
+          - exp_labels: {job: georef-kafka, severity: critical}
+            exp_annotations:
+              summary: "Collecte Kafka ou broker indisponible"

@@ -1,0 +1,46 @@
+services:
+  kafka-exporter:
+    image: danielqsj/kafka-exporter:v1.9.0
+    depends_on:
+      kafka:
+        condition: service_healthy
+    command:
+      - --kafka.server=kafka:9092
+      - --topic.filter=^(demo[.])?georef[.]stations[.]changes[.]v1$$
+      - --group.filter=^(demo[.])?georef[.]stations[.]changes[.]v1[.]postgis$$
+      - --offset.show-all
+      - --refresh.metadata=10s
+    restart: on-failure:5
+  prometheus:
+    image: prom/prometheus:v3.5.0
+    depends_on: [kafka-exporter]
+    ports:
+      - "127.0.0.1:19090:9090"
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=7d
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./monitoring/rules.yml:/etc/prometheus/rules.yml:ro
+      - georef-metrics:/prometheus
+  grafana:
+    image: grafana/grafana:12.3.2
+    depends_on: [prometheus]
+    ports:
+      - "127.0.0.1:13000:3000"
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_AUTH_DISABLE_LOGIN_FORM: "true"
+      GF_SECURITY_DISABLE_INITIAL_ADMIN_CREATION: "true"
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_PLUGINS_PREINSTALL_DISABLED: "true"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /etc/georef/kafka.json
+    volumes:
+      - ./monitoring/provisioning/datasources:/etc/grafana/provisioning/datasources:ro
+      - ./monitoring/provisioning/dashboards:/etc/grafana/provisioning/dashboards:ro
+      - ./monitoring/dashboards:/etc/georef:ro
+volumes:
+  georef-metrics:

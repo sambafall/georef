@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "event_id": "demo-station-001-rev-2",
+  "event_type": "STATION_ADDRESS_UPDATED",
+  "station_id": "demo-station-001",
+  "revision": 2,
+  "validated_at": "2026-01-15T12:00:00Z",
+  "source_snapshot": "synthetic-2026-01-15",
+  "synthetic": true,
+  "before": {
+    "address_id": "demo-address-008",
+    "label": "8 rue Exemple, 69007 Lyon"
+  },
+  "after": {
+    "address_id": "demo-address-010",
+    "label": "10 rue Exemple, 69007 Lyon"
+  },
+  "source_fetched_at": "2026-01-15T11:50:00Z",
+  "lon": 4.83,
+  "lat": 45.74
+}

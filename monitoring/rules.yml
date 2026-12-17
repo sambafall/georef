@@ -1,0 +1,36 @@
+groups:
+  - name: georef
+    rules:
+      - record: georef:lag:partition
+        expr: |
+          max by (topic, partition) (
+            kafka_consumergroup_lag{job="georef-kafka"} >= 0
+          )
+      - record: georef:lag:total
+        expr: |
+          sum by (topic) (georef:lag:partition)
+          and on (topic)
+          (count by (topic) (georef:lag:partition) == on (topic)
+            max by (topic) (kafka_topic_partitions{job="georef-kafka"}))
+      - alert: GeorefRetardPersistant
+        expr: georef:lag:total > 0
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Retard non nul depuis deux minutes sur {{ $labels.topic }}"
+          description: "Vérifier le consommateur PostGIS, puis relancer consume si nécessaire."
+      - alert: GeorefCollecteIndisponible
+        expr: absent((kafka_brokers{job="georef-kafka"} > 0) and on(job, instance) (up{job="georef-kafka"} == 1))
+        # Un incident unique, y compris si le broker et son exporteur sont tous deux absents.
+        labels: {job: georef-kafka, severity: critical}
+        for: 30s
+        annotations:
+          summary: "Collecte Kafka ou broker indisponible"
+      - alert: GeorefOffsetsIncomplets
+        expr: kafka_topic_partitions{job="georef-kafka"} unless on(topic) georef:lag:total
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Offsets incomplets pour {{ $labels.topic }}"

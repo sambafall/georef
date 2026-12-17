@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GEOREF · Stations de recharge du Rhône</title>
+<link rel="stylesheet" href="/map/leaflet.css">
+<link rel="stylesheet" href="/web/style.css">
+<script defer src="/map/leaflet.js"></script>
+<script defer src="/web/map.js"></script>
+</head>
+<body>
+<header>
+  <div class="brand"><svg width="29" height="32" viewBox="0 0 32 36" aria-hidden="true">
+    <path d="M16 35Q2 21 2 15a14 14 0 1 1 28 0q0 6-14 20" fill="#68ebcc"/>
+    <path fill="#112d37" d="M18 5 9 17h6l-1 8 9-12h-6Z"/></svg>GEOREF</div>
+  <span id="status" role="status">Connexion…</span><a href="/docs">API ↗</a>
+</header>
+<main>
+<aside>
+  <section>
+    <div class="eyebrow" id="area">Rhône · 69</div>
+    <h1>Stations de recharge</h1>
+    <input id="search" type="search" placeholder="Adresse, commune ou identifiant" aria-label="Rechercher une station">
+    <div class="tools"><strong id="count"></strong><button id="reset">Vue générale</button></div>
+  </section>
+  <div id="list"></div>
+</aside>
+<div id="map" aria-label="Carte interactive des stations du Rhône">
+  <div class="legend"><i></i> Station validée <i class="selected"></i> Sélection</div>
+  <article hidden id="card">
+    <button id="close" aria-label="Fermer">×</button>
+    <div class="eyebrow" id="revision"></div>
+    <h2 id="address"></h2>
+    <div id="station"></div><div id="coords"></div>
+    <details><summary>Historique des adresses</summary><ol id="timeline"></ol></details>
+  </article>
+</div>
+</main>
+</body></html>
